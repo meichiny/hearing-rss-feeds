@@ -20,6 +20,11 @@ jobs:
         steps:
             - name: Checkout
               uses: actions/checkout@v4
+              with:
+                  # 取触发本次工作流的分支最新提交，兼容 main/master 等任意默认分支名
+                  ref: ${{ github.ref_name }}
+                  # 不让 checkout 把 GITHUB_TOKEN 写入 .git/config，发布步骤自带 GH_TOKEN
+                  persist-credentials: false
 
             - name: Generate XML feeds
               run: node scripts/generate-feeds.mjs
