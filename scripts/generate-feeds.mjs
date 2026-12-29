@@ -6,8 +6,8 @@ import path from 'node:path';
 const OUT_DIR = process.env.OUT_DIR || './feeds';
 const UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Chrome/131.0 Safari/537.36';
 const MONTHS = { jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5, jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11 };
-const STARKEY_FULL_LIMIT = Number(process.env.STARKEY_FULL_LIMIT ?? 10);
-const STARKEY_CONCURRENCY = 3;
+// Starkey 全部条目都抓正文，不限制篇数；仅控制并发以免给官网造成压力
+const STARKEY_CONCURRENCY = Number(process.env.STARKEY_CONCURRENCY ?? 5);
 
 async function fetchWithRetry(url, headers = {}, retries = 2) {
     let lastErr;
@@ -117,16 +117,14 @@ async function starkeyItems() {
         })
         .filter(Boolean);
 
-    return mapLimit(list, STARKEY_CONCURRENCY, async (entry, index) => {
-        if (index >= STARKEY_FULL_LIMIT) {
-            return entry;
-        }
+    return mapLimit(list, STARKEY_CONCURRENCY, async (entry) => {
         try {
             const detail = await fetchWithRetry(entry.link);
             const m = /<div class="PressReleaseV2-module__[^"]*__copy">([\s\S]*?)<\/div>\s*<\/div>/.exec(detail);
             if (m) {
                 return { ...entry, description: m[1] };
             }
+            console.warn(`[starkey] no body matched for ${entry.link}`);
         } catch (err) {
             console.warn(`[starkey] full text skipped for ${entry.link}: ${err.message}`);
         }
