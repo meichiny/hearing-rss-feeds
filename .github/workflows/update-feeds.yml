@@ -17,9 +17,13 @@ jobs:
     build-and-publish:
         runs-on: ubuntu-latest
         timeout-minutes: 10
+        env:
+            # 本仓库为 SHA-256 对象格式，确保 git init 默认也是 sha256
+            GIT_DEFAULT_HASH: sha256
         steps:
             - name: Checkout
-              uses: actions/checkout@v4
+              # v6.0.3+ / v7 支持自动检测 SHA-256 仓库
+              uses: actions/checkout@v7
               with:
                   # 取触发本次工作流的分支最新提交，兼容 main/master 等任意默认分支名
                   ref: ${{ github.ref_name }}
@@ -34,7 +38,7 @@ jobs:
                   GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
               run: |
                   cd feeds
-                  git init -b gh-pages
+                  git init --object-format=sha256 -b gh-pages
                   git config user.name "github-actions[bot]"
                   git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
                   git add wsa.xml starkey.xml
