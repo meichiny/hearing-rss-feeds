@@ -349,13 +349,19 @@ async function demantItems() {
             if (!h || !a || !a[1].startsWith('/about/latest-news/')) {
                 continue;
             }
+            // 官网个别旧卡片只写了 #标签、漏填日期（如 row-5-oticon-my-music），跳过以免 pubDate 缺失导致排序异常
+            const pubDate = parseDateText(d?.[1], year);
+            if (!pubDate) {
+                console.warn(`[demant] skipped undated card: ${a[1]}`);
+                continue;
+            }
             const title = decodeEntities(h[1].replace(/<[^>]+>/g, '')).replace(/\s+/g, ' ').trim();
             const link = new URL(a[1], base).href;
             entries.push({
                 title,
                 link,
                 description: title,
-                pubDate: parseDateText(d?.[1], year),
+                pubDate,
                 fullTextUrl: link,
                 extractBody: (detail) => {
                     const block = extractDiv(detail, /<div class="component rich-text\s*"/);
